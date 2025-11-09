@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
-import { listFiles } from "@/lib/storage";
+import { list } from "@/lib/server/blob";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  try {
-    const items = await listFiles();
-    return NextResponse.json({ items });
-  } catch (e) {
-    return NextResponse.json({ items: [], error: "List failed" });
-  }
+  const blobs = await list({ prefix: "uploads/" });
+  const items = blobs.blobs
+    .sort((a, b) => (b.uploadedAt?.getTime() ?? 0) - (a.uploadedAt?.getTime() ?? 0))
+    .map(b => ({
+      url: b.url,
+      pathname: b.pathname,
+      size: b.size,
+      uploadedAt: b.uploadedAt
+    }));
+  return NextResponse.json({ items });
 }
